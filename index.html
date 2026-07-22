@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>占い師タロウの部屋｜今日の運勢・タロット・心理テスト・ラッキーカラー</title>
-<meta name="description" content="占い師タロウの部屋へようこそ。今日の運勢・タロット3択・心理テスト・ラッキーカラーを無料で。毎日1枚、今日のカードが集まります。">
+<title>タロウと占いルーム ─ 本当のあなたを知るための空間</title>
+<meta name="description" content="片思い中のあなたへ。占い師タロウと、彼の気持ち・二人の相性・今日の恋愛運を無料で占える占いルーム。毎日、あなたの恋をそっと視ていきます。">
 <link rel="stylesheet" href="assets/style.css">
 </head>
 <body data-time="night">
@@ -22,10 +22,11 @@
 
 <main class="room">
 
-  <!-- 上部：日付・連続日数 -->
-  <div class="topbar">
-    <div class="today-date" id="todayDate">--</div>
-    <div class="streak" id="streakLabel"></div>
+  <!-- タイトル -->
+  <div class="site-head">
+    <div class="site-title" id="siteTitle">タロウと占いルーム</div>
+    <div class="site-sub" id="siteSub">─ 本当のあなたを知るための空間 ─</div>
+    <div class="site-date" id="siteDate">--</div>
   </div>
 
   <!-- タロウ（案内役） -->
@@ -45,38 +46,15 @@
   <!-- ===== 画面（JSで切り替え） ===== -->
   <div class="screens">
 
-    <!-- トップ画面 -->
+    <!-- トップ画面（シンプル） -->
     <section class="screen is-active" id="screen-top">
-
-      <div class="daily-note">
-        <div class="dn-label">今日の小さなメッセージ</div>
-        <div class="dn-text" id="dailyText">—</div>
-      </div>
-
-      <!-- 占いメニュー（4つの道具） -->
+      <!-- 恋の占いメニュー（4つ） -->
       <div class="tools" id="tools"></div>
 
-      <!-- 全部見た達成 -->
-      <div class="achievement" id="achievement"></div>
-
-      <!-- 小さな入口 -->
-      <div class="mini-entries">
-        <button class="mini-entry" type="button" id="openCollection">
-          <div class="me-ico">🗂️</div><div class="me-t">これまでのカード</div>
-        </button>
-        <button class="mini-entry" type="button" id="openAffiliate">
-          <div class="me-ico">🔮</div><div class="me-t">もっと詳しく占いたい人へ</div>
-        </button>
-      </div>
-
       <!-- LINE（占いメニューの下・控えめ） -->
-      <div class="line-cta" style="margin-top:20px;"
+      <div class="line-cta" style="margin-top:22px;"
            data-line-variant="secondary"
-           data-line-label="LINEで毎日の占いを受け取る"></div>
-
-      <!-- 次の更新までのカウントダウン（控えめ・下部） -->
-      <div class="countdown">次の運勢まで <strong id="countdownVal">--:--:--</strong></div>
-
+           data-line-label="LINEで毎日の恋占いを受け取る"></div>
     </section>
 
     <!-- 占い演出 -->
@@ -91,21 +69,6 @@
     <!-- 結果（JSで内容を構築） -->
     <section class="screen" id="screen-result"></section>
 
-    <!-- これまでのカード -->
-    <section class="screen" id="screen-collection">
-      <div class="result-head"><div class="rh-title">🗂️ これまでのカード</div></div>
-      <div class="result-lead">今日の運勢を見た日は、その日のカードが1枚残ります（過去7日分）</div>
-      <div class="collection-grid" id="collectionGrid"></div>
-      <button class="back-btn" type="button" id="colBack">← タロウの部屋へ戻る</button>
-    </section>
-
-    <!-- おすすめ占いサイト（トップからの入口・PR） -->
-    <section class="screen" id="screen-affiliate">
-      <div class="result-head"><div class="rh-title">🔮 もっと詳しく占いたい人へ</div></div>
-      <div id="affiliateBody"></div>
-      <button class="back-btn" type="button" id="affBack">← タロウの部屋へ戻る</button>
-    </section>
-
   </div>
 
   <!-- フッター -->
@@ -116,7 +79,7 @@
     <div class="browser-hint">
       LINEが開かない場合は、画面右上のメニューから「ブラウザで開く」を選んでください。
     </div>
-    <div class="copyright">© 占い師タロウの部屋</div>
+    <div class="copyright">© タロウと占いルーム</div>
   </footer>
 
 </main>

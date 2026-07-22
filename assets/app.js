@@ -1,351 +1,248 @@
 /* =====================================================================
-   占い師タロウの部屋  app.js
+   タロウと占いルーム  app.js
+   ─本当のあなたを知るための空間─
    =====================================================================
+   テーマ：恋愛（特に片思い中の女性向け）
+   導線：TikTokライブの無料占い → このHPで、もう少し深く恋を占う
    構成：
-     1. SETTINGS … 変更したい文章・画像・URL・占いデータは【ここだけ】。
-     2. STATE    … localStorage（訪問記録・占い済み・カード）
-     3. 画面処理 … データには触らず、表示と演出だけを担当。
+     1. SETTINGS … 変更したい文章・画像・URL・占いデータは【ここだけ】
+     2. STATE    … localStorage（訪問記録・占い済み）
+     3. 画面処理 … 表示と演出だけを担当
    ===================================================================== */
 
 
 /* =====================================================================
-   1. SETTINGS（管理しやすいよう、変更点はすべてここにまとめています）
+   1. SETTINGS（変更点はすべてここにまとめています）
    ===================================================================== */
 const SETTINGS = {
 
-  /* --- タロウ本人 ------------------------------------------------ */
-  tarouName: "占い師タロウ",
+  /* --- サイト名・タロウ本人 ------------------------------------- */
+  siteTitle: "タロウと占いルーム",
+  siteSub:   "─ 本当のあなたを知るための空間 ─",
+  tarouName: "タロウ",
   tarouImage: "001.jpg",            // ← タロウ画像を変える時はここ
 
-  /* --- LINE（1か所から全ボタンへ反映。空 "" にすると「LINE準備中」） - */
+  /* --- LINE（1か所から全ボタンへ反映。空 "" で「LINE準備中」） --- */
   lineUrl: "https://line.me/R/ti/p/@777lgtcj",
-  lineNote: "友だち追加後、今日の運勢や限定占いを無料で受け取れます", // ※実際に提供する内容だけ
+  lineNote: "友だち追加後、毎日の恋占いや限定占いを無料で受け取れます", // ※実際に提供する内容だけ
 
-  /* --- 共有するサイトURL（未設定なら空 ""。後で入れてください） ----- */
-  shareUrl: "",
+  /* --- 共有するサイトURL（後で入れてください。空 "" でも動きます） - */
+  shareUrl: "https://sioharu0331.github.io/tarou-uranai/",
 
   /* --- 時間帯ごとのタロウのセリフ（変更可） ---------------------- */
   greetings: {
-    morning: "おはよう。今日の運勢を見てから出かける？",
-    day:     "少し休んでいく？ 今のきみに必要な言葉を見てみよう",
-    evening: "今日もおつかれさま。残りの時間を占ってみようか",
-    night:   "こんばんは。眠る前に、明日へつながるヒントを見ていって"
+    morning: "おはよう。今日、あの人とのことがうまくいくか、見てみる？",
+    day:     "少し休憩していく？ 彼の気持ち、そっと覗いてみようか",
+    evening: "今日もおつかれさま。今日の恋の流れを占ってみよう",
+    night:   "こんばんは。眠る前に、あの人の気持ちを視ていこうか"
   },
 
   /* --- 状況ごとのセリフ ----------------------------------------- */
   speech: {
-    tap: "いいね、それを選ぶんだね。少し準備するよ……",
-    lineGuide: "友だち追加してくれたら、明日の占いも忘れずに届けるよ",
-    allDone: "今日は全部見てくれたんだね。また明日も待ってるよ",
-    // 占い中のセリフ
+    tap: "うん、それを選ぶんだね。少し待ってね……",
+    // 占い中（キーは占いのID）
     playing: {
-      fortune: "少し待ってね。今日の流れを見ているよ",
-      tarot:   "この3枚の中に、今のきみに必要な答えがあるよ",
-      psych:   "考えすぎず、最初に気になったものを選んで",
-      color:   "今日のきみを助けてくれる色を探しているよ"
+      himfeel: "この3枚に、彼の本音が隠れているよ",
+      hope:    "きみの片思いの行方を、そっと視ているよ",
+      match:   "彼を思い浮かべて、直感で選んでね",
+      lovecol: "今日のきみの恋を後押しする色を探しているよ"
     },
-    // 結果が出た後のセリフ
+    // 結果が出た後（キーは占いのID）
     done: {
-      fortune: "これが今日のきみの運勢だよ。無理せずいこうね",
-      tarot:   "選んだカードが、きみに語りかけているよ",
-      psych:   "きみの心の声、ちゃんと聞こえたよ",
-      color:   "今日はこの色を、そっと味方につけてね"
+      himfeel: "彼の気持ち、そっと受け取ってね",
+      hope:    "焦らなくて大丈夫。きみのペースでいこう",
+      match:   "今の二人の距離感が、見えてきたね",
+      lovecol: "今日はこの色を、味方につけてね"
     }
   },
 
-  /* --- 今日の小さなメッセージ（30種類以上・日替わり） ------------- */
-  dailyMessages: [
-    "今日は、言葉にすることで流れが変わる日",
-    "急がないことが、今日の近道",
-    "会いたい人を思い出したら、短い連絡をしてみて",
-    "小さな「ありがとう」が、今日の運を回すよ",
-    "迷ったら、ワクワクする方を選んでみて",
-    "今日は聞き役にまわると、いい話が入ってくる",
-    "深呼吸をひとつ。それだけで整う日",
-    "後回しにしていた一歩を、今日ひとつだけ",
-    "きれいな景色を、5秒だけ眺めてみて",
-    "今日はいつもより早めに休むと吉",
-    "誰かの良いところを、口に出してみる日",
-    "予定を少し空けておくと、いいことが入る",
-    "苦手なことは、今日は無理しなくていい",
-    "笑顔をひとつ増やすと、良いことが返ってくる",
-    "今日は「これでいい」と自分に言ってあげて",
-    "新しい道を通ると、小さな発見がある日",
-    "手元を片づけると、頭も軽くなる",
-    "温かい飲み物が、今日のお守り",
-    "がんばりを、ちゃんと自分で認めてあげて",
-    "今日は直感を信じてよさそう",
-    "空を見上げると、答えのかけらが見つかる",
-    "遠慮しすぎないことが、今日のテーマ",
-    "小さな親切が、めぐって返ってくる日",
-    "今日は「まあいっか」が魔法の言葉",
-    "好きな音楽が、背中を押してくれる",
-    "焦りを感じたら、一度立ち止まってみて",
-    "今日は自分を甘やかす日にしてもいい",
-    "誰かに頼ることも、今日の勇気",
-    "始めたかったことを、今日そっと始めてみて",
-    "笑える出来事に、今日は敏感でいて",
-    "静かな時間が、いい判断につながるよ",
-    "今日は「ちょうどいい」を大事にしてね"
+  /* --- ① 彼の今の気持ち（タロット式・3枚から1枚選ぶ） ------------
+     now=彼の今の気持ち / near=これからの二人 / careful=気をつけたいこと / advice=助言 */
+  himFeelCards: [
+    { name:"芽ばえ",   glyph:"🌱", now:"彼はあなたを、少しずつ意識し始めています。", near:"これから会話が自然に増えていきそう。", careful:"焦って距離を詰めすぎないこと。", advice:"自然体のあなたが、いちばん魅力的だよ。" },
+    { name:"ときめき", glyph:"💗", now:"彼はあなたと一緒にいると、心が弾んでいます。", near:"ふとした瞬間に、特別な意識が芽生えそう。", careful:"駆け引きしすぎて、素直さを忘れないで。", advice:"笑顔でいるだけで、きみの魅力は伝わっているよ。" },
+    { name:"とまどい", glyph:"🌫️", now:"彼は今、自分の気持ちに少しとまどっています。", near:"時間が、彼の心を落ち着かせてくれます。", careful:"答えを急かさないこと。", advice:"待つ勇気も、恋のやさしさだよ。" },
+    { name:"信頼",     glyph:"🤝", now:"彼はあなたを、心を許せる相手だと感じています。", near:"信頼が、少しずつ好意に変わっていきます。", careful:"“友だち止まり”を恐れて焦らないで。", advice:"積み重ねた信頼は、いちばん強い土台だよ。" },
+    { name:"まなざし", glyph:"👀", now:"彼は、あなたのことをよく見ています。", near:"目が合う回数が、これから増えていきそう。", careful:"見られていないと決めつけないこと。", advice:"きみが思うより、彼はきみを見ているよ。" },
+    { name:"すれ違い", glyph:"🍃", now:"彼とは今、少しタイミングがずれています。", near:"小さなきっかけで、流れが変わりそう。", careful:"沈黙を“脈なし”と思い込まないで。", advice:"タイミングは、きっとまた巡ってくるよ。" },
+    { name:"あたたかさ", glyph:"☀️", now:"彼はあなたに、居心地の良さを感じています。", near:"一緒に過ごす時間が、二人を近づけます。", careful:"尽くしすぎて無理をしないこと。", advice:"きみが心地よくいられる関係が、いちばんだよ。" },
+    { name:"高鳴り",   glyph:"✨", now:"彼はあなたに、はっきりと惹かれ始めています。", near:"彼から近づいてくるきざしがあります。", careful:"期待しすぎて空回りしないこと。", advice:"きみの直感、けっこう当たっているよ。" }
   ],
 
-  /* --- 今日の運勢カード（同じ日は同じ1枚。日付で自動選択） -------- */
-  /* overall/love/work/money は星の数(1〜5)。caution/luckyAction/word は文章。 */
-  fortuneCards: [
-    { name:"きらめき星のカード", glyph:"🌟", overall:5, love:4, work:5, money:4,
-      caution:"はりきりすぎて、休憩を忘れないように。",
-      luckyAction:"朝、いつもより少し背筋を伸ばして歩く。",
-      word:"今日はきみの魅力がよく輝く日。自分から動くと運が味方するよ。" },
-    { name:"しあわせクローバー", glyph:"🍀", overall:4, love:4, work:3, money:4,
-      caution:"当たり前のことを、雑にしないこと。",
-      luckyAction:"「ありがとう」を3回、口に出す。",
-      word:"足元に小さな幸せが隠れている日。ていねいに過ごすとツキが増えるよ。" },
-    { name:"ラッキーくじのカード", glyph:"🎫", overall:5, love:3, work:4, money:5,
-      caution:"欲張りすぎると、するっと逃げるかも。",
-      luckyAction:"午前中に、迷っていた用事を片づける。",
-      word:"思いがけない幸運が舞い込みやすい日。「やってみる」を選ぶと吉。" },
-    { name:"やすらぎムーン", glyph:"🌙", overall:3, love:4, work:2, money:3,
-      caution:"頑張りすぎない。今日は守りの日。",
-      luckyAction:"早めのおふろで、心と体をゆるめる。",
-      word:"今日は充電の日。無理せず、自分をやさしく甘やかしてあげてね。" },
-    { name:"はじまりのサン", glyph:"🌅", overall:4, love:3, work:5, money:3,
-      caution:"最初の勢いのまま、確認を忘れずに。",
-      luckyAction:"新しいことを、ひとつだけ始めてみる。",
-      word:"新しい流れが動き出す日。小さな一歩が、明日の大きな流れをつくるよ。" },
-    { name:"つながりのリボン", glyph:"🎀", overall:4, love:5, work:3, money:3,
-      caution:"言葉足らずに注意。ひと言そえて。",
-      luckyAction:"しばらく連絡していない人に、短いメッセージを。",
-      word:"人との縁がうれしく動く日。素直な気持ちが、良い返事につながるよ。" },
-    { name:"みのりの実", glyph:"🍎", overall:5, love:3, work:4, money:5,
-      caution:"実った成果を、ひとりじめしないこと。",
-      luckyAction:"がんばった自分に、小さなごほうびを。",
-      word:"これまでの努力が実を結ぶ日。受け取ったら、まわりにも分けてあげて。" },
-    { name:"しずかな湖", glyph:"💧", overall:3, love:3, work:4, money:3,
-      caution:"感情のさざ波に、飲まれないように。",
-      luckyAction:"5分だけ、静かに目を閉じてみる。",
-      word:"心を静かに保つと、正しい判断ができる日。落ち着いて、ゆっくりね。" },
-    { name:"風の羽根", glyph:"🪶", overall:4, love:4, work:4, money:2,
-      caution:"予定をつめこみすぎないこと。",
-      luckyAction:"いつもと違う道を通ってみる。",
-      word:"軽やかに動けるほどツキが増す日。身軽さが、良い出会いを運ぶよ。" },
-    { name:"守りの灯", glyph:"🕯️", overall:3, love:3, work:3, money:4,
-      caution:"焦りは禁物。一歩ずつでいい。",
-      luckyAction:"部屋の灯りを、少し暖かい色にしてみる。",
-      word:"今日はあたたかく守られている日。安心して、自分のペースで進んでね。" }
+  /* --- ② 片思いは実る？（成就度。同じ日は同じ結果） --------------
+     4つの星＝成就の可能性/彼の関心度/距離の縮まりやすさ/今日の一歩の吉度 */
+  hopeCards: [
+    { name:"もうすぐ動き出す恋", glyph:"🌸", s1:5,s2:4,s3:5,s4:4,
+      caution:"良い流れ。でも、がっつきすぎは禁物。",
+      step:"彼の話に、いつもより少しだけ笑顔で相づちを。",
+      word:"実る可能性は高いよ。きみから一歩、踏み出してみて。" },
+    { name:"ゆっくり育つ恋", glyph:"🌿", s1:3,s2:3,s3:3,s4:4,
+      caution:"結果を急がないこと。今は種まきの時期。",
+      step:"あいさつ＋ひと言を、今日だけ足してみる。",
+      word:"時間はかかっても、育つ恋だよ。焦らずいこう。" },
+    { name:"きっかけ待ちの恋", glyph:"🔑", s1:4,s2:4,s3:3,s4:5,
+      caution:"待つだけだと、流れが止まりがち。",
+      step:"共通の話題を、ひとつ用意して話しかけてみる。",
+      word:"あと少し。小さなきっかけが、扉を開くよ。" },
+    { name:"見つめ直しの恋", glyph:"🌙", s1:2,s2:3,s3:2,s4:3,
+      caution:"無理に押すと、逆効果になりやすい日。",
+      step:"今日はいったん、自分の時間を大切に。",
+      word:"一度深呼吸。きみの魅力は、休んでも消えないよ。" },
+    { name:"距離が縮まる恋", glyph:"💞", s1:4,s2:5,s3:4,s4:4,
+      caution:"うれしくても、独占欲を出しすぎないこと。",
+      step:"「ありがとう」を、いつもより丁寧に伝える。",
+      word:"彼との距離、確実に近づいているよ。" },
+    { name:"再チャンスの恋", glyph:"🍀", s1:3,s2:4,s3:4,s4:4,
+      caution:"過去にとらわれすぎないこと。",
+      step:"新しい話題で、軽く連絡してみる。",
+      word:"チャンスはもう一度巡ってくる。準備しておこう。" },
+    { name:"追い風の恋", glyph:"🎐", s1:5,s2:4,s3:4,s4:5,
+      caution:"勢いのまま、言いすぎに注意。",
+      step:"気になっていたお誘いを、今日そっとしてみる。",
+      word:"今日は追い風。動いた分だけ、恋が進むよ。" },
+    { name:"しずかな片思い", glyph:"🕯️", s1:3,s2:3,s3:3,s4:3,
+      caution:"比べたり、焦ったりしないこと。",
+      step:"彼の好きなものを、ひとつ覚えておく。",
+      word:"あわてなくて大丈夫。きみの想いは、ちゃんと届くよ。" }
   ],
 
-  /* --- タロット3択（プールから毎日3枚を提示。選んだ1枚を鑑定） ---- */
-  tarotDeck: [
-    { name:"太陽", glyph:"☀", now:"前向きな気持ちが戻ってきています。", near:"うれしい知らせや、明るい出会いがありそう。", careful:"喜びを独り占めしないこと。", advice:"素直に喜ぶきみが、いちばん強いよ。" },
-    { name:"月",   glyph:"☽", now:"少し不安がゆれている時期。", near:"迷いが晴れ、進む道が見えてきます。", careful:"考えすぎて動けなくならないように。", advice:"暗い夜も、必ず朝につながっているよ。" },
-    { name:"星",   glyph:"✦", now:"希望を取り戻しつつあります。", near:"願いに近づく小さなチャンスが訪れます。", careful:"高望みで足元を見失わないこと。", advice:"きみの願いは、ちゃんと空に届いているよ。" },
-    { name:"力",   glyph:"🦁", now:"内側にたくましさが育っています。", near:"我慢していたことが、良い形で報われます。", careful:"力みすぎず、やわらかさも大切に。", advice:"やさしさこそ、きみの本当の力だよ。" },
-    { name:"車",   glyph:"🛞", now:"前へ進みたい気持ちが高まっています。", near:"物事がスピードを持って動き出します。", careful:"急ぎすぎて、周りを置き去りにしないこと。", advice:"目的地を見失わなければ、うまく進めるよ。" },
-    { name:"恋人", glyph:"💞", now:"心が動く相手や物事があります。", near:"大切な選択のときが近づいています。", careful:"直感と流されを、取り違えないこと。", advice:"心が「うん」と言う方を、信じていいよ。" },
-    { name:"世界", glyph:"🌍", now:"ひとつの区切りが近づいています。", near:"努力が実り、次の扉が開きます。", careful:"完璧を求めすぎないこと。", advice:"よくここまで来たね。次の旅も楽しんで。" },
-    { name:"節制", glyph:"⚗", now:"バランスを取り戻そうとしています。", near:"落ち着いた良い流れが続きます。", careful:"極端に走らないこと。", advice:"ちょうどいいを大事にすると、うまくいくよ。" },
-    { name:"星屑", glyph:"✨", now:"小さな幸運の種がまかれています。", near:"日常の中に、うれしい発見がありそう。", careful:"見落とさないよう、心にゆとりを。", advice:"幸せは、意外と近くで光っているよ。" }
-  ],
-
-  /* --- 心理テスト（5問以上。毎日1問・同じ日は同じ問題） ---------- */
-  psychTests: [
-    { q:"古い部屋の扉。手に取ったのは、どの鍵？",
+  /* --- ③ 二人の相性（心理テスト式・毎日1問。同じ日は同じ問題） ---- */
+  matchTests: [
+    { q:"彼を思い浮かべて。今すぐ連絡するなら、どれ？",
       choices:[
-        { ico:"🗝️", label:"錆びた大きな鍵", title:"じっくり型のきみ", body:"きみは物事にていねいに向き合う人。今日は焦らず、ひとつずつ進めると良い結果につながるよ。" },
-        { ico:"🔑", label:"光る小さな鍵", title:"ひらめき型のきみ", body:"きみは直感が冴えている人。今日は最初に感じた「これ」を信じてみて。" },
-        { ico:"🔓", label:"すでに開いた鍵", title:"開放型のきみ", body:"きみは新しい風を受け入れられる人。今日は思い切った一歩が幸運を呼ぶよ。" }
+        { ico:"💬", label:"LINEでメッセージ", title:"じっくり型の相性", body:"言葉で気持ちを伝え合える二人。焦らず会話を重ねるほど、絆が深まる相性だよ。" },
+        { ico:"📞", label:"思いきって電話", title:"情熱型の相性", body:"感情がまっすぐ伝わる二人。素直な気持ちを見せることで、一気に距離が縮まるよ。" },
+        { ico:"🚶", label:"直接会いにいく", title:"行動型の相性", body:"一緒にいる時間が二人を近づける相性。会う口実を作るほど、恋が前に進むよ。" }
       ] },
-    { q:"机の上のランプ。今、灯っている色は？",
+    { q:"二人で出かけるなら、行きたいのは？",
       choices:[
-        { ico:"🟡", label:"あたたかい黄色", title:"安心を求めるきみ", body:"今日は心を休めることが大切。無理をせず、自分をいたわる時間をとってね。" },
-        { ico:"🔵", label:"澄んだ青", title:"冷静なきみ", body:"今日は落ち着いた判断ができる日。大事なことは、頭がクリアな午前に。" },
-        { ico:"🟣", label:"神秘的な紫", title:"感受性ゆたかなきみ", body:"今日は感性が高まる日。美しいものに触れると、運気も上向くよ。" }
+        { ico:"☕", label:"静かなカフェ", title:"安心できる相性", body:"落ち着いて素の自分を見せ合える二人。無理をしない関係が、長続きのカギだよ。" },
+        { ico:"🎡", label:"にぎやかな場所", title:"盛り上がる相性", body:"一緒にいると笑顔が増える二人。楽しい時間の共有が、恋を加速させるよ。" },
+        { ico:"🌊", label:"景色のきれいな所", title:"心が通う相性", body:"感動を分かち合える二人。同じ景色を見るだけで、気持ちが近づいていくよ。" }
       ] },
-    { q:"本を開くと、1枚の栞。どんな模様？",
+    { q:"彼のどんなところに、いちばん惹かれる？",
       choices:[
-        { ico:"🌙", label:"三日月", title:"内省型のきみ", body:"今日は静かな時間が味方する日。ひとりで考えを整理すると、答えが見えるよ。" },
-        { ico:"⭐", label:"星", title:"挑戦型のきみ", body:"今日は前に出ると良い日。気になっていたことに、そっと手を伸ばしてみて。" },
-        { ico:"🍃", label:"葉っぱ", title:"調和型のきみ", body:"今日は人との縁がカギ。誰かと協力すると、思わぬ幸運が舞い込むよ。" }
+        { ico:"😊", label:"やさしい笑顔", title:"癒やし合う相性", body:"お互いを安心させられる二人。あなたの笑顔も、彼の支えになっているよ。" },
+        { ico:"💪", label:"頼れるところ", title:"支え合う相性", body:"甘えと頼りのバランスが良い二人。素直に頼ると、彼はもっと張りきるよ。" },
+        { ico:"🧠", label:"話が合うところ", title:"わかり合う相性", body:"価値観が近い二人。会話の心地よさが、恋の土台になっていくよ。" }
       ] },
-    { q:"窓の外に見えたのは、どんな空？",
+    { q:"彼から返信が遅いとき、あなたは？",
       choices:[
-        { ico:"🌅", label:"朝焼け", title:"はじまりのきみ", body:"今日は新しいことを始めるのに向く日。小さな一歩でいいから踏み出して。" },
-        { ico:"☁️", label:"やわらかな曇り", title:"マイペースなきみ", body:"今日は自分の速さで大丈夫。まわりと比べず、淡々と進むのが吉。" },
-        { ico:"🌌", label:"満天の星", title:"夢見るきみ", body:"今日は想像力が広がる日。やりたいことを、ひとつ書き出してみて。" }
+        { ico:"🌱", label:"のんびり待つ", title:"おだやかな相性", body:"相手のペースを尊重できるあなた。その余裕が、彼に安心感を与えているよ。" },
+        { ico:"📝", label:"別の話題を送る", title:"歩み寄る相性", body:"関係を動かせるあなた。軽い一歩が、二人の距離を縮めていくよ。" },
+        { ico:"🤔", label:"少し不安になる", title:"想いの強い相性", body:"それだけ本気ということ。不安は、彼を大切に思う気持ちの裏返しだよ。" }
       ] },
-    { q:"部屋に流れてきた香り。いちばん惹かれたのは？",
+    { q:"理想の二人の関係は、どれに近い？",
       choices:[
-        { ico:"🌸", label:"花の香り", title:"やさしいきみ", body:"今日は人にやさしくすると、その分だけ返ってくる日。笑顔を大切に。" },
-        { ico:"🌿", label:"草木の香り", title:"落ち着いたきみ", body:"今日は自然体でいるのがいちばん。深呼吸して、肩の力を抜いてね。" },
-        { ico:"🍊", label:"柑橘の香り", title:"元気なきみ", body:"今日は行動力がツキを呼ぶ日。気になったら、まず動いてみて。" }
-      ] },
-    { q:"手のひらに、ひとつの光。どんな形？",
-      choices:[
-        { ico:"⚪", label:"まるい光", title:"包容力のきみ", body:"今日はまわりを受け止める余裕がある日。頼られたら、そっと支えてあげて。" },
-        { ico:"🔺", label:"とがった光", title:"意志の強いきみ", body:"今日は決断がうまくいく日。迷っていたことに、答えを出してみて。" },
-        { ico:"✨", label:"またたく光", title:"変化を楽しむきみ", body:"今日は変化がいい風を運ぶ日。いつもと違う選択を、ひとつしてみて。" }
+        { ico:"🤝", label:"何でも話せる親友のよう", title:"信頼ベースの相性", body:"友情から愛へ育つタイプの二人。積み重ねた信頼が、強い恋になるよ。" },
+        { ico:"🔥", label:"ドキドキが続く関係", title:"刺激し合う相性", body:"お互いを高め合える二人。新鮮さを大切にすると、恋が長く輝くよ。" },
+        { ico:"🏠", label:"一緒にいて安らぐ関係", title:"安らぎの相性", body:"そばにいるだけで満たされる二人。自然体でいられることが、何よりの証だよ。" }
       ] }
   ],
 
-  /* --- 今日のラッキーカラー（12色以上・日付で自動選択） ---------- */
-  luckyColors: [
-    { name:"サンライズレッド", hex:"#e5533d", meaning:"情熱と行動力。背中を押してくれる色。", action:"迷っていたことに、一歩踏み出す。", wear:"赤い小物をひとつ、目立つ所に。", avoid:"カッとなって早口になること。", word:"今日はきみのやる気が輝くよ。" },
-    { name:"コーラルピンク", hex:"#ff9aa2", meaning:"やさしさと親しみ。人との距離を縮める色。", action:"誰かに、素直にありがとうを伝える。", wear:"頬や指先に、やわらかいピンクを。", avoid:"言葉を飲み込みすぎること。", word:"今日はやさしさが、うれしい縁を呼ぶよ。" },
-    { name:"サニーイエロー", hex:"#f6c744", meaning:"笑顔と金運。会話がはずむ色。", action:"明るい話題を、自分から出してみる。", wear:"黄色いハンカチやペンをお守りに。", avoid:"調子に乗って約束しすぎること。", word:"今日は笑顔が、いい知らせを呼び込むよ。" },
-    { name:"リーフグリーン", hex:"#5cbf7a", meaning:"安定と回復。心を整える色。", action:"緑のある場所で、ひと息つく。", wear:"落ち着いた緑を、ゆったりと。", avoid:"無理して予定をつめること。", word:"今日はゆっくりが、いちばんの近道だよ。" },
-    { name:"スカイブルー", hex:"#5aa9e6", meaning:"冷静と誠実。判断力が冴える色。", action:"大事な決めごとは、午前のうちに。", wear:"青いアクセントを、上半身に。", avoid:"考えすぎて動けなくなること。", word:"今日は落ち着いたきみが、いい流れを作るよ。" },
-    { name:"ミッドナイトネイビー", hex:"#2f4a7c", meaning:"集中と信頼。地に足をつける色。", action:"やるべきことに、静かに集中する。", wear:"濃紺を、きりっと一点に。", avoid:"抱え込みすぎること。", word:"今日はきみの落ち着きが、信頼につながるよ。" },
-    { name:"ラベンダー", hex:"#b39ddb", meaning:"直感と癒やし。感性が高まる色。", action:"静かな時間を、少しだけつくる。", wear:"淡い紫を、やわらかく取り入れる。", avoid:"刺激の強い情報に振り回されること。", word:"今日はひらめきが、いい方向へ導くよ。" },
-    { name:"ロイヤルパープル", hex:"#7c4dbe", meaning:"品格と直観。特別な力を宿す色。", action:"自分の価値を、低く見積もらない。", wear:"紫を、さりげなく主役に。", avoid:"見栄をはりすぎること。", word:"今日はきみの内なる力が、静かに輝くよ。" },
-    { name:"サンセットオレンジ", hex:"#f2933c", meaning:"活力と社交。人を元気にする色。", action:"気になる人に、明るく声をかける。", wear:"オレンジを、顔まわりに。", avoid:"勢いだけで突っ走ること。", word:"今日は明るさが、うれしい輪を広げるよ。" },
-    { name:"ターコイズ", hex:"#3fc1c9", meaning:"自由と表現。自分を素直に出せる色。", action:"やりたいことを、ひとつ言葉にする。", wear:"青緑を、アクセントに効かせて。", avoid:"周りに合わせすぎること。", word:"今日はきみらしさが、いい風を呼ぶよ。" },
-    { name:"シャンパンゴールド", hex:"#d4af6a", meaning:"豊かさと祝福。運気を底上げする色。", action:"がんばった自分に、小さなごほうびを。", wear:"金色の小物を、ひとつだけ。", avoid:"浪費に走りすぎること。", word:"今日は満たされた気持ちが、幸運を引き寄せるよ。" },
-    { name:"パールホワイト", hex:"#e8eef5", meaning:"浄化とリセット。心を軽くする色。", action:"身のまわりを、少し片づける。", wear:"白を、清潔感のある一点に。", avoid:"完璧を求めすぎること。", word:"今日はまっさらな気持ちが、次の扉を開くよ。" },
-    { name:"モスグリーン", hex:"#6b8e5a", meaning:"堅実と成長。じっくり育てる色。", action:"続けていることを、今日も一歩だけ。", wear:"深い緑を、落ち着いた面積で。", avoid:"結果を急ぎすぎること。", word:"今日は地道なきみが、確かな実りに近づくよ。" },
-    { name:"チェリーローズ", hex:"#d6567f", meaning:"愛情と魅力。恋を後押しする色。", action:"好きな気持ちを、少しだけ表に出す。", wear:"ローズ系を、口元や指先に。", avoid:"駆け引きしすぎること。", word:"今日は素直なきみが、いちばん魅力的だよ。" }
+  /* --- ④ 今日の恋愛運（恋のラッキーカラー。12色以上・日替わり） ---
+     meaning=恋における意味 / action=今日の恋のおすすめ / wear=取り入れ方 / avoid=避けたいこと / word=一言 */
+  loveColors: [
+    { name:"ローズピンク", hex:"#f06fa0", meaning:"愛らしさと素直さ。あなたの魅力が輝く色。", action:"好きな気持ちを、少しだけ表に出してみて。", wear:"リップやチークに、やわらかいピンクを。", avoid:"駆け引きしすぎること。", word:"今日は素直なあなたが、いちばんかわいいよ。" },
+    { name:"コーラル", hex:"#ff8a73", meaning:"親しみと明るさ。距離をぐっと縮める色。", action:"彼に、明るくひと言話しかけてみて。", wear:"顔まわりに、あたたかいコーラルを。", avoid:"遠慮して黙り込むこと。", word:"今日は話しかけた分だけ、恋が近づくよ。" },
+    { name:"ラベンダー", hex:"#b39ddb", meaning:"直感と癒やし。恋の勘が冴える色。", action:"ふと感じた予感を、信じてみて。", wear:"小物に、淡い紫をひとつ。", avoid:"考えすぎて動けなくなること。", word:"今日のあなたの直感、当たっているよ。" },
+    { name:"スカイブルー", hex:"#5aa9e6", meaning:"誠実と落ち着き。信頼を深める色。", action:"約束や連絡を、ていねいに守って。", wear:"上半身に、澄んだ青を。", avoid:"感情的になりすぎること。", word:"今日は落ち着いたあなたが、信頼を集めるよ。" },
+    { name:"サニーイエロー", hex:"#f6c744", meaning:"笑顔と幸運。会話がはずむ色。", action:"楽しい話題を、自分から出してみて。", wear:"黄色い小物を、お守りに。", avoid:"無理に明るくふるまいすぎること。", word:"今日は笑顔が、うれしい返事を呼ぶよ。" },
+    { name:"ミントグリーン", hex:"#6fcf97", meaning:"安心とリセット。自然体になれる色。", action:"背伸びせず、素のあなたで接して。", wear:"やわらかい緑を、ゆったりと。", avoid:"がんばりすぎて疲れること。", word:"今日は肩の力を抜くほど、うまくいくよ。" },
+    { name:"チェリーレッド", hex:"#e5455f", meaning:"情熱と勇気。一歩を後押しする色。", action:"迷っていた連絡を、今日そっと送ってみて。", wear:"ワンポイントに、赤を効かせて。", avoid:"勢いだけで突っ走ること。", word:"今日は勇気が、恋を動かすよ。" },
+    { name:"パールホワイト", hex:"#eef2f8", meaning:"清らかさと始まり。心をリセットする色。", action:"わだかまりを、そっと手放してみて。", wear:"清潔感のある白を、一点に。", avoid:"完璧を求めすぎること。", word:"今日はまっさらな気持ちが、恋を軽くするよ。" },
+    { name:"ピーチ", hex:"#ffb59e", meaning:"やわらかさと親密さ。甘えを許す色。", action:"素直に「うれしい」を伝えてみて。", wear:"ふんわりしたピーチ色を、頬に。", avoid:"意地を張ること。", word:"今日は甘え上手が、恋の近道だよ。" },
+    { name:"ロイヤルパープル", hex:"#7c4dbe", meaning:"品と魅了。特別感を高める色。", action:"自分の価値を、低く見積もらないで。", wear:"紫を、さりげなく主役に。", avoid:"見栄をはりすぎること。", word:"今日のあなたには、静かな魅力があるよ。" },
+    { name:"シャンパンゴールド", hex:"#d4af6a", meaning:"祝福と余裕。恋を底上げする色。", action:"がんばる自分に、小さなごほうびを。", wear:"金色の小物を、ひとつだけ。", avoid:"見返りを求めすぎること。", word:"今日は満たされた心が、良い縁を引き寄せるよ。" },
+    { name:"ターコイズ", hex:"#3fc1c9", meaning:"素直な表現。自分を出せる色。", action:"気持ちを、自分の言葉で伝えてみて。", wear:"青緑を、アクセントに。", avoid:"相手に合わせすぎること。", word:"今日はあなたらしさが、彼の心に響くよ。" },
+    { name:"ボルドー", hex:"#9b2d4f", meaning:"大人の落ち着き。深い愛情の色。", action:"聞き役にまわって、彼を包んであげて。", wear:"深い赤を、落ち着いた面積で。", avoid:"重くなりすぎること。", word:"今日はやさしい余裕が、あなたを美しく見せるよ。" }
   ],
 
   /* --- おすすめ占いサイト（必ず PR 表示。URL "" で押せない状態） -- */
   affiliateSites: [
-    { name:"本格タロット占い ○○", desc:"プロの占い師によるオンライン鑑定。",
-      features:"じっくり視てもらえる／匿名OK", recommendedFor:"深く相談したい人",
+    { name:"電話占い ○○（恋愛相談）", desc:"恋の悩みを、プロの占い師に直接相談できます。",
+      features:"24時間相談OK／初回特典あり", recommendedFor:"彼のことを今すぐ相談したい人",
       cta:"サイトを見る →", url:"" },            // ← アフィリエイトURLを入れてください
-    { name:"電話占い △△", desc:"24時間いつでも相談できる電話占い。",
-      features:"待ち時間が少ない／初回特典あり", recommendedFor:"今すぐ話したい人",
+    { name:"本格タロット占い △△", desc:"あなたと彼の相性を、じっくり鑑定。",
+      features:"匿名OK／恋愛専門の占い師多数", recommendedFor:"片思いを深く視てほしい人",
       cta:"サイトを見る →", url:"" }             // ← アフィリエイトURLを入れてください
   ],
 
-  /* --- 連続訪問による部屋の変化（cls は style.css の room-deco と対応） - */
+  /* --- 連続訪問による部屋の変化（背景の飾り。控えめ） ------------ */
   roomMilestones: [
     { days:1,  cls:"d-star",    glyph:"⭐" },
     { days:3,  cls:"d-crystal", glyph:"🔮" },
     { days:7,  cls:"d-moon",    glyph:"🌙" },
-    { days:14, cls:"d-aura",    glyph:"✨" },
-    { days:30, cls:"d-special", glyph:"" }
+    { days:14, cls:"d-aura",    glyph:"✨" }
   ]
 };
 
-/* 占いメニューの定義（表示順・見た目クラスは style.css の tool--* と対応） */
+/* 占いメニュー（表示順・見た目クラスは style.css の tool--* と対応）
+   art …道具の見た目。id …内部処理キー。 */
 const MENU = [
-  { id:"fortune", name:"今日の運勢",      sub:"総合運を占う",     toolClass:"tool--fortune" },
-  { id:"tarot",   name:"タロット3択",     sub:"3枚から1枚を選ぶ", toolClass:"tool--tarot" },
-  { id:"psych",   name:"心理テスト",      sub:"今日のきみを知る", toolClass:"tool--psych" },
-  { id:"color",   name:"ラッキーカラー",  sub:"今日の色を占う",   toolClass:"tool--color" }
+  { id:"himfeel", name:"彼の今の気持ち", sub:"彼の本音を視る",   toolClass:"tool--tarot",   art:"tarot"  },
+  { id:"hope",    name:"片思いは実る？", sub:"成就度を占う",     toolClass:"tool--fortune", art:"fortune"},
+  { id:"match",   name:"二人の相性",     sub:"今の相性を占う",   toolClass:"tool--psych",   art:"psych"  },
+  { id:"lovecol", name:"今日の恋愛運",   sub:"今日の恋を後押し", toolClass:"tool--color",   art:"color"  }
 ];
 
 
 /* =====================================================================
    2. STATE（localStorage：本人の端末内の記録）
    ===================================================================== */
-const STORE_KEY = "tarou_room_v1";
+const STORE_KEY = "tarou_love_v1";
 const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-function todayKey(d) {
+function todayKey(d){
   d = d || new Date();
-  return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0");
+  return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
 }
-
-function loadState() {
-  try { return JSON.parse(localStorage.getItem(STORE_KEY)) || {}; }
-  catch (e) { return {}; }
-}
-function saveState(s) {
-  try { localStorage.setItem(STORE_KEY, JSON.stringify(s)); } catch (e) {}
-}
-
+function loadState(){ try{ return JSON.parse(localStorage.getItem(STORE_KEY))||{}; }catch(e){ return {}; } }
+function saveState(s){ try{ localStorage.setItem(STORE_KEY, JSON.stringify(s)); }catch(e){} }
 let state = loadState();
 
-/* 訪問記録と連続日数を更新（1日1回だけ streak が動く） */
-function touchVisit() {
+/* 訪問記録・連続日数（背景の飾り用に内部で保持。画面には出しません） */
+function touchVisit(){
   const today = todayKey();
-  if (!state.days) state.days = {};        // 占い済み記録 { "YYYY-MM-DD": {fortune:true,...} }
-  if (!state.cards) state.cards = {};       // 今日のカード { "YYYY-MM-DD": {name,glyph} }
-
-  if (state.lastVisit !== today) {
-    const y = new Date(); y.setDate(y.getDate() - 1);
-    const yesterday = todayKey(y);
-    if (state.lastVisit === yesterday) state.streak = (state.streak || 0) + 1;
+  if (!state.days) state.days = {};
+  if (state.lastVisit !== today){
+    const y = new Date(); y.setDate(y.getDate()-1);
+    if (state.lastVisit === todayKey(y)) state.streak = (state.streak||0)+1;
     else state.streak = 1;
-    state.lastVisit = today;
-    state.totalDays = (state.totalDays || 0) + 1;
-    saveState(state);
+    state.lastVisit = today; saveState(state);
   }
   if (!state.streak) state.streak = 1;
 }
-
-/* 今日その占いを見たか / 見たことにする */
-function isSeen(id) { const d = state.days[todayKey()]; return !!(d && d[id]); }
-function markSeen(id) {
-  const t = todayKey();
-  if (!state.days[t]) state.days[t] = {};
-  state.days[t][id] = true;
-  saveState(state);
-}
-function seenCount() {
-  const d = state.days[todayKey()] || {};
-  return MENU.filter(m => d[m.id]).length;
-}
-
-/* 今日のカードを記録（今日の運勢を見た時） */
-function recordCard(card) {
-  state.cards[todayKey()] = { name: card.name, glyph: card.glyph };
-  saveState(state);
-}
+function isSeen(id){ const d=state.days[todayKey()]; return !!(d&&d[id]); }
+function markSeen(id){ const t=todayKey(); if(!state.days[t]) state.days[t]={}; state.days[t][id]=true; saveState(state); }
 
 
 /* =====================================================================
-   3. ユーティリティ（日付シード・文字送りなど）
+   3. ユーティリティ
    ===================================================================== */
 function esc(s){ return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;"); }
-
-/* 文字列 → 安定した整数（同じ入力なら常に同じ） */
-function hashStr(str){ let h=2166136261; for(let i=0;i<str.length;i++){ h^=str.charCodeAt(i); h=Math.imul(h,16777619); } return (h>>>0); }
-
-/* 今日の日付をシードに、配列から1つ選ぶ（同じ日は同じ結果） */
+function hashStr(str){ let h=2166136261; for(let i=0;i<str.length;i++){ h^=str.charCodeAt(i); h=Math.imul(h,16777619);} return (h>>>0); }
 function pickByDay(arr, salt){ return arr[ hashStr(todayKey()+"|"+salt) % arr.length ]; }
-
-/* 今日の日付をシードに、配列から n 個を重複なく選ぶ */
 function pickManyByDay(arr, salt, n){
   const idx = arr.map((_,i)=>i);
-  // シードで安定シャッフル
   let seed = hashStr(todayKey()+"|"+salt);
   for(let i=idx.length-1;i>0;i--){ seed=(seed*1103515245+12345)>>>0; const j=seed%(i+1); [idx[i],idx[j]]=[idx[j],idx[i]]; }
   return idx.slice(0,n).map(i=>arr[i]);
 }
+function timeOfDay(){ const h=new Date().getHours(); if(h>=5&&h<10)return"morning"; if(h>=10&&h<16)return"day"; if(h>=16&&h<19)return"evening"; return"night"; }
+function starHtml(n){ let s=""; for(let i=1;i<=5;i++) s+='<span class="'+(i<=n?"on":"off")+'">★</span>'; return '<span class="st-stars">'+s+'</span>'; }
 
-/* 時間帯を返す */
-function timeOfDay(){
-  const h = new Date().getHours();
-  if (h>=5  && h<10) return "morning";
-  if (h>=10 && h<16) return "day";
-  if (h>=16 && h<19) return "evening";
-  return "night";
-}
-
-/* 星表示 HTML */
-function stars(n){
-  let s="";
-  for(let i=1;i<=5;i++) s += '<span class="'+(i<=n?"on":"off")+'">★</span>';
-  return '<span class="st-stars">'+s+'</span>';
-}
-
-/* 文字送り（1〜2秒で終わる。reduceMotion なら即表示） */
+/* 文字送り（約1.4秒で終了。reduceMotion は即表示） */
 let typeTimer=null;
 function typeSpeech(text){
-  const el = document.getElementById("speechText");
+  const el=document.getElementById("speechText"); if(!el) return;
   if (typeTimer) clearInterval(typeTimer);
-  if (reduceMotion){ el.textContent = text; return; }
-  el.innerHTML="";
-  const caret = '<span class="caret">&nbsp;</span>';
-  let i=0;
-  const total = text.length;
-  const step = Math.max(18, Math.min(60, Math.floor(1400/Math.max(total,1)))); // 合計〜1.4秒
-  el.innerHTML = caret;
-  typeTimer = setInterval(()=>{
-    i++;
-    el.innerHTML = esc(text.slice(0,i)) + (i<total?caret:"");
-    if (i>=total){ clearInterval(typeTimer); typeTimer=null; }
-  }, step);
+  if (reduceMotion){ el.textContent=text; return; }
+  const caret='<span class="caret">&nbsp;</span>';
+  let i=0; const total=text.length;
+  const step=Math.max(18, Math.min(60, Math.floor(1400/Math.max(total,1))));
+  el.innerHTML=caret;
+  typeTimer=setInterval(()=>{ i++; el.innerHTML=esc(text.slice(0,i))+(i<total?caret:""); if(i>=total){ clearInterval(typeTimer); typeTimer=null; } }, step);
 }
 
 
@@ -355,170 +252,103 @@ function typeSpeech(text){
 function initScene(){
   document.body.setAttribute("data-time", timeOfDay());
 
-  // 星をばらまく
-  const stars = document.getElementById("sceneStars");
-  let html="";
-  const n = reduceMotion ? 20 : 46;
-  for(let i=0;i<n;i++){
-    const top=Math.random()*100, left=Math.random()*100, delay=(Math.random()*4).toFixed(1), dur=(3+Math.random()*3).toFixed(1);
-    html += '<i style="top:'+top+'%;left:'+left+'%;animation-delay:'+delay+'s;animation-duration:'+dur+'s;"></i>';
-  }
-  stars.innerHTML = html;
+  const starsEl=document.getElementById("sceneStars");
+  let html=""; const n=reduceMotion?20:46;
+  for(let i=0;i<n;i++){ const t=Math.random()*100,l=Math.random()*100,d=(Math.random()*4).toFixed(1),du=(3+Math.random()*3).toFixed(1);
+    html+='<i style="top:'+t+'%;left:'+l+'%;animation-delay:'+d+'s;animation-duration:'+du+'s;"></i>'; }
+  starsEl.innerHTML=html;
 
-  // タロウのまわりの光
-  const aura = document.getElementById("tarouAura");
-  let a="";
-  const m = reduceMotion ? 0 : 6;
-  for(let i=0;i<m;i++){
-    const left=20+Math.random()*60, bottom=30+Math.random()*50, delay=(Math.random()*7).toFixed(1), dur=(5+Math.random()*4).toFixed(1);
-    a += '<i style="left:'+left+'%;bottom:'+bottom+'%;animation-delay:'+delay+'s;animation-duration:'+dur+'s;"></i>';
-  }
+  const aura=document.getElementById("tarouAura");
+  let a=""; const m=reduceMotion?0:6;
+  for(let i=0;i<m;i++){ const l=20+Math.random()*60,b=30+Math.random()*50,d=(Math.random()*7).toFixed(1),du=(5+Math.random()*4).toFixed(1);
+    a+='<i style="left:'+l+'%;bottom:'+b+'%;animation-delay:'+d+'s;animation-duration:'+du+'s;"></i>'; }
   aura.innerHTML=a;
 
-  // 連続日数に応じた部屋の飾り
-  const room = document.getElementById("sceneRoom");
-  let deco="";
-  SETTINGS.roomMilestones.forEach(ms=>{
-    if ((state.streak||1) >= ms.days) deco += '<span class="room-deco '+ms.cls+'">'+ms.glyph+'</span>';
-  });
+  const room=document.getElementById("sceneRoom");
+  let deco=""; SETTINGS.roomMilestones.forEach(ms=>{ if((state.streak||1)>=ms.days) deco+='<span class="room-deco '+ms.cls+'">'+ms.glyph+'</span>'; });
   room.innerHTML=deco;
 
-  // タロウ画像
-  const img = document.getElementById("tarouImg");
-  img.src = SETTINGS.tarouImage;
-  img.alt = SETTINGS.tarouName;
+  const img=document.getElementById("tarouImg");
+  img.src=SETTINGS.tarouImage; img.alt=SETTINGS.tarouName;
   img.addEventListener("error", ()=> document.getElementById("tarouStage").classList.add("img-error"));
 }
-
-/* タロウのリアクション */
 function tarouReact(){ const f=document.getElementById("tarouFigure"); f.classList.remove("is-react"); void f.offsetWidth; f.classList.add("is-react"); }
 function tarouBright(on){ document.getElementById("tarouFigure").classList.toggle("is-bright", !!on); }
 
 
 /* =====================================================================
-   5. 画面切り替え（軽い演出：暗転→光→下からせり上がり）
+   5. 画面切り替え（暗転→中央に光→下からせり上がり）
    ===================================================================== */
 function showScreen(id){
-  const cur = document.querySelector(".screen.is-active");
-  const next = document.getElementById(id);
-  if (!next || cur === next) return;
+  const cur=document.querySelector(".screen.is-active"); const next=document.getElementById(id);
+  if(!next||cur===next) return;
   document.body.classList.add("is-warp");
-  const swap = ()=>{
-    if (cur) cur.classList.remove("is-active");
-    next.classList.add("is-active");
-    window.scrollTo(0,0);
-    setTimeout(()=>document.body.classList.remove("is-warp"), 260);
-  };
-  if (reduceMotion) swap(); else setTimeout(swap, 160);
+  const swap=()=>{ if(cur)cur.classList.remove("is-active"); next.classList.add("is-active"); window.scrollTo(0,0); setTimeout(()=>document.body.classList.remove("is-warp"),260); };
+  if(reduceMotion) swap(); else setTimeout(swap,160);
 }
 
 
 /* =====================================================================
-   6. LINE ボタン・アフィリエイト（設定から1か所反映）
+   6. LINEボタン・アフィリエイト（設定から1か所反映）
    ===================================================================== */
 function lineButtonHTML(label, variant){
-  const url = SETTINGS.lineUrl;
-  const note = SETTINGS.lineNote;
+  const url=SETTINGS.lineUrl, note=SETTINGS.lineNote;
   let inner;
-  if (!url){
-    inner = '<span class="line-btn--disabled" aria-disabled="true">LINE準備中</span>';
-  } else {
-    inner = '<a class="line-btn'+(variant==="secondary"?" line-btn--secondary":"")+'" href="'+esc(url)+'" target="_blank" rel="noopener">'+esc(label)+'</a>';
-  }
+  if(!url) inner='<span class="line-btn--disabled" aria-disabled="true">LINE準備中</span>';
+  else inner='<a class="line-btn'+(variant==="secondary"?" line-btn--secondary":"")+'" href="'+esc(url)+'" target="_blank" rel="noopener">'+esc(label)+'</a>';
   return '<div class="line-btn-area">'+inner+'</div><div class="line-btn-note">'+esc(note)+'</div>';
 }
 function renderLineCTAs(root){
   (root||document).querySelectorAll(".line-cta").forEach(el=>{
-    el.innerHTML = lineButtonHTML(el.getAttribute("data-line-label")||"LINEで友だち追加", el.getAttribute("data-line-variant")||"");
+    el.innerHTML=lineButtonHTML(el.getAttribute("data-line-label")||"LINEで友だち追加", el.getAttribute("data-line-variant")||"");
   });
 }
-
 function affiliateHTML(){
-  const items = SETTINGS.affiliateSites.map(s=>{
-    const active = s.url && s.url !== "#";
-    const tag = active
-      ? '<a class="aff-item" href="'+esc(s.url)+'" target="_blank" rel="noopener sponsored">'
-      : '<div class="aff-item is-disabled" aria-disabled="true">';
-    const close = active ? '</a>' : '</div>';
-    return tag
-      + '<span class="pr-badge">PR</span>'
-      + '<div class="aff-name">'+esc(s.name)+'</div>'
-      + '<div class="aff-desc">'+esc(s.desc)+'</div>'
-      + '<div class="aff-feat"><b>特徴：</b>'+esc(s.features)+' ／ <b>おすすめ：</b>'+esc(s.recommendedFor)+'</div>'
-      + '<span class="aff-cta">'+esc(active ? s.cta : "準備中")+'</span>'
-      + close;
+  const items=SETTINGS.affiliateSites.map(s=>{
+    const active=s.url && s.url!=="#";
+    const open=active?'<a class="aff-item" href="'+esc(s.url)+'" target="_blank" rel="noopener sponsored">':'<div class="aff-item is-disabled" aria-disabled="true">';
+    const close=active?'</a>':'</div>';
+    return open+'<span class="pr-badge">PR</span>'
+      +'<div class="aff-name">'+esc(s.name)+'</div>'
+      +'<div class="aff-desc">'+esc(s.desc)+'</div>'
+      +'<div class="aff-feat"><b>特徴：</b>'+esc(s.features)+' ／ <b>おすすめ：</b>'+esc(s.recommendedFor)+'</div>'
+      +'<span class="aff-cta">'+esc(active?s.cta:"準備中")+'</span>'+close;
   }).join("");
   return '<div class="affiliate">'
-    + '<div class="aff-head">🔮 もっと詳しく占いたい人へ</div>'
-    + '<div class="aff-note">※ 下記は広告（PR）です。LINE友だち追加とは別のサービスです。</div>'
-    + items + '</div>';
+    +'<div class="aff-head">🔮 もっと詳しく占いたい人へ</div>'
+    +'<div class="aff-note">※ 下記は広告（PR）です。LINE友だち追加とは別のサービスです。</div>'
+    +items+'</div>';
 }
 
 
 /* =====================================================================
-   7. トップ画面
+   7. トップ画面（シンプル：タイトル＋タロウ＋恋の占い＋LINE）
    ===================================================================== */
 function renderTop(){
-  // 日付・連続日数
-  const now = new Date();
-  const wd = ["日","月","火","水","木","金","土"][now.getDay()];
-  document.getElementById("todayDate").textContent =
-    (now.getMonth()+1)+"月"+now.getDate()+"日（"+wd+"）";
-  document.getElementById("streakLabel").innerHTML =
-    '<span class="flame">🔥</span> タロウの部屋を '+(state.streak||1)+'日続けて訪れています';
+  // タイトル・日付
+  document.getElementById("siteTitle").textContent = SETTINGS.siteTitle;
+  document.getElementById("siteSub").textContent   = SETTINGS.siteSub;
+  const now=new Date(); const wd=["日","月","火","水","木","金","土"][now.getDay()];
+  document.getElementById("siteDate").textContent = (now.getMonth()+1)+"月"+now.getDate()+"日（"+wd+"）";
 
-  // 今日のメッセージ
-  const msg = pickByDay(SETTINGS.dailyMessages, "dailymsg");
-  document.getElementById("dailyText").textContent = msg;
-
-  // メニュー（4つの道具・別々の見た目）
-  const artHtml = {
-    fortune: '<span class="art"></span>',
-    tarot:   '<span class="art"><i></i><i></i><i></i></span>',
-    psych:   '<span class="art"><span class="book"></span><span class="key">🗝️</span></span>',
-    color:   '<span class="art"><span class="gem"></span></span>'
+  // 占いメニュー（4つの道具）
+  const art = {
+    fortune:'<span class="art"></span>',
+    tarot:  '<span class="art"><i></i><i></i><i></i></span>',
+    psych:  '<span class="art"><span class="book"></span><span class="key">🗝️</span></span>',
+    color:  '<span class="art"><span class="gem"></span></span>'
   };
   document.getElementById("tools").innerHTML = MENU.map(m=>
     '<button class="tool '+m.toolClass+(isSeen(m.id)?" is-seen":"")+'" type="button" data-id="'+m.id+'">'
-    + '<span class="seen-mark">✓ 見た</span>'
-    + '<span class="tool-name">'+esc(m.name)+'</span>'
-    + '<span class="tool-sub">'+esc(m.sub)+'</span>'
-    + artHtml[m.id]
-    + '</button>'
+    +'<span class="seen-mark">✓ 見た</span>'
+    +'<span class="tool-name">'+esc(m.name)+'</span>'
+    +'<span class="tool-sub">'+esc(m.sub)+'</span>'
+    +art[m.art]+'</button>'
   ).join("");
-  document.querySelectorAll("#tools .tool").forEach(btn=>{
-    btn.addEventListener("click", ()=> startPlay(btn.getAttribute("data-id")));
-  });
+  document.querySelectorAll("#tools .tool").forEach(btn=> btn.addEventListener("click", ()=> startPlay(btn.getAttribute("data-id"))));
 
-  // 全部見た達成
-  const ach = document.getElementById("achievement");
-  if (seenCount() >= MENU.length){ ach.classList.add("show"); ach.textContent = "🌟 " + SETTINGS.speech.allDone; }
-  else ach.classList.remove("show");
-
-  // トップの吹き出し（時間帯セリフ）
   typeSpeech(SETTINGS.greetings[timeOfDay()]);
-
   renderLineCTAs(document.getElementById("screen-top"));
-  startCountdown();
-}
-
-/* 次の更新（翌0時）までのカウントダウン */
-let cdTimer=null;
-function startCountdown(){
-  const el = document.getElementById("countdownVal");
-  if (!el) return;
-  if (cdTimer) clearInterval(cdTimer);
-  const tick = ()=>{
-    const now = new Date();
-    const next = new Date(now); next.setHours(24,0,0,0);
-    let s = Math.max(0, Math.floor((next-now)/1000));
-    const hh=String(Math.floor(s/3600)).padStart(2,"0");
-    const mm=String(Math.floor((s%3600)/60)).padStart(2,"0");
-    const ss=String(s%60).padStart(2,"0");
-    el.textContent = hh+":"+mm+":"+ss;
-    if (s<=0){ clearInterval(cdTimer); location.reload(); }
-  };
-  tick(); cdTimer=setInterval(tick,1000);
 }
 
 
@@ -527,63 +357,54 @@ function startCountdown(){
    ===================================================================== */
 let skipHandler=null;
 function startPlay(id){
-  tarouReact();
-  typeSpeech(SETTINGS.speech.tap);
+  tarouReact(); typeSpeech(SETTINGS.speech.tap);
 
-  // 演出の見た目
+  const artOf = { himfeel:"tarot", hope:"fortune", match:"psych", lovecol:"color" };
   const visuals = {
-    fortune: '<div class="pv-card" id="pvCard"><div class="pv-back">🃏</div><div class="pv-face">🌟</div></div>',
-    tarot:   '<div class="pv-tarot"><span>✦</span><span>✦</span><span>✦</span></div>',
-    psych:   '<div class="pv-book">📖</div>',
-    color:   '<div class="pv-crystal"></div>'
+    fortune:'<div class="pv-card" id="pvCard"><div class="pv-back">🃏</div><div class="pv-face">🌸</div></div>',
+    tarot:  '<div class="pv-tarot"><span>✦</span><span>✦</span><span>✦</span></div>',
+    psych:  '<div class="pv-book">📖</div>',
+    color:  '<div class="pv-crystal"></div>'
   };
-  document.getElementById("playVisual").innerHTML = visuals[id];
+  const a = artOf[id];
+  document.getElementById("playVisual").innerHTML = visuals[a];
   document.getElementById("playNote").textContent = SETTINGS.speech.playing[id];
 
   showScreen("screen-play");
   setTimeout(()=> typeSpeech(SETTINGS.speech.playing[id]), reduceMotion?0:220);
+  if (a==="fortune" && !reduceMotion) setTimeout(()=>{ const c=document.getElementById("pvCard"); if(c)c.classList.add("open"); },250);
 
-  // 今日の運勢は伏せカードを開く動き
-  if (id==="fortune" && !reduceMotion){
-    setTimeout(()=>{ const c=document.getElementById("pvCard"); if(c) c.classList.add("open"); }, 250);
-  }
-
-  const goResult = ()=>{ if (skipHandler){ document.getElementById("skipBtn").removeEventListener("click",skipHandler); skipHandler=null; } renderResult(id); };
-  const wait = reduceMotion ? 0 : 1600;
-  const timer = setTimeout(goResult, wait);
-
-  // 「すぐ結果を見る」
-  skipHandler = ()=>{ clearTimeout(timer); goResult(); };
+  const goResult=()=>{ if(skipHandler){ document.getElementById("skipBtn").removeEventListener("click",skipHandler); skipHandler=null; } renderResult(id); };
+  const timer=setTimeout(goResult, reduceMotion?0:1600);
+  skipHandler=()=>{ clearTimeout(timer); goResult(); };
   document.getElementById("skipBtn").addEventListener("click", skipHandler);
 }
 
 
 /* =====================================================================
-   9. 結果画面（占いごとに構築）
-   表示順： 結果 → タロウのひとこと → 共有 → LINE案内 → 区切り → おすすめ
+   9. 結果画面
+   並び順：結果 → タロウのひとこと → 共有 → LINE案内 → 区切り → おすすめ → 戻る
    ===================================================================== */
-function resultShell(headTitle, lead, innerHtml, id){
-  const lineGuide =
+function resultShell(headTitle, lead, innerHtml){
+  const lineGuide=
     '<div class="line-guide">'
-    + '<div class="lg-lead">明日の運勢を忘れず<br>受け取りたい人へ</div>'
-    + '<div class="line-cta" data-line-label="LINEで明日の占いを受け取る"></div>'
-    + '</div>';
-  return ''
-    + '<div class="result-head"><div class="rh-title">'+esc(headTitle)+'</div></div>'
-    + (lead ? '<div class="result-lead">'+esc(lead)+'</div>' : '')
-    + innerHtml
-    + '<div class="btn-row">'
-    +   '<button class="btn" type="button" id="shareBtn">📤 結果を共有する</button>'
-    +   '<button class="btn btn--ghost" type="button" id="againBtn">↺ もう一度見る</button>'
-    + '</div>'
-    + lineGuide
-    + '<div class="divider">おすすめ占いサイト</div>'
-    + affiliateHTML()
-    + '<button class="back-btn" type="button" id="backBtn">← タロウの部屋へ戻る</button>';
+    +'<div class="lg-lead">毎日、あなたの恋を<br>占ってほしい人へ</div>'
+    +'<div class="line-cta" data-line-label="LINEで毎日の恋占いを受け取る"></div>'
+    +'</div>';
+  return '<div class="result-head"><div class="rh-title">'+esc(headTitle)+'</div></div>'
+    +(lead?'<div class="result-lead">'+esc(lead)+'</div>':'')
+    +innerHtml
+    +'<div class="btn-row">'
+    +  '<button class="btn" type="button" id="shareBtn">📤 結果を共有する</button>'
+    +  '<button class="btn btn--ghost" type="button" id="againBtn">↺ もう一度見る</button>'
+    +'</div>'
+    +lineGuide
+    +'<div class="divider">おすすめ占いサイト</div>'
+    +affiliateHTML()
+    +'<button class="back-btn" type="button" id="backBtn">← 占いルームへ戻る</button>';
 }
-
 function mountResult(headTitle, lead, innerHtml, id, shareText){
-  document.getElementById("screen-result").innerHTML = resultShell(headTitle, lead, innerHtml, id);
+  document.getElementById("screen-result").innerHTML=resultShell(headTitle, lead, innerHtml);
   renderLineCTAs(document.getElementById("screen-result"));
   document.getElementById("backBtn").addEventListener("click", ()=>{ renderTop(); showScreen("screen-top"); });
   document.getElementById("againBtn").addEventListener("click", ()=> startPlay(id));
@@ -593,211 +414,121 @@ function mountResult(headTitle, lead, innerHtml, id, shareText){
   tarouBright(true); tarouReact();
   setTimeout(()=> typeSpeech(SETTINGS.speech.done[id]), reduceMotion?0:260);
 }
-
-/* 各運勢のブロックを順番に現す時の遅延スタイル */
-function delayStyle(i){ return reduceMotion ? "" : ' style="animation-delay:'+(i*0.12)+'s"'; }
+function delayStyle(i){ return reduceMotion?"":' style="animation-delay:'+(i*0.12)+'s"'; }
 
 function renderResult(id){
-  if (id==="fortune") return resultFortune();
-  if (id==="tarot")   return resultTarotSelect();
-  if (id==="psych")   return resultPsych();
-  if (id==="color")   return resultColor();
+  if(id==="himfeel") return resultHimFeel();
+  if(id==="hope")    return resultHope();
+  if(id==="match")   return resultMatch();
+  if(id==="lovecol") return resultLoveColor();
 }
 
-/* --- 今日の運勢 --------------------------------------------------- */
-function resultFortune(){
-  const card = pickByDay(SETTINGS.fortuneCards, "fortune");
-  recordCard(card);
-  let i=0;
-  const inner =
-    '<div class="orb-card">'
-    + '<div class="rc-icon">'+card.glyph+'</div>'
-    + '<div class="rc-title">'+esc(card.name)+'</div>'
-    + '<div class="stat-row"'+delayStyle(i++)+'><span class="st-label">総合運</span>'+stars(card.overall)+'</div>'
-    + '<div class="stat-row"'+delayStyle(i++)+'><span class="st-label">恋愛運</span>'+stars(card.love)+'</div>'
-    + '<div class="stat-row"'+delayStyle(i++)+'><span class="st-label">仕事・勉強運</span>'+stars(card.work)+'</div>'
-    + '<div class="stat-row"'+delayStyle(i++)+'><span class="st-label">金運</span>'+stars(card.money)+'</div>'
-    + '<div class="result-block"'+delayStyle(i++)+'><div class="rb-label">今日の注意点</div><div class="rb-text">'+esc(card.caution)+'</div></div>'
-    + '<div class="result-block"'+delayStyle(i++)+'><div class="rb-label">今日のラッキー行動</div><div class="rb-text">'+esc(card.luckyAction)+'</div></div>'
-    + '<div class="tarou-word"'+delayStyle(i++)+'><b>'+esc(SETTINGS.tarouName)+'より：</b><br>'+esc(card.word)+'</div>'
-    + '</div>';
-  const shareText = "今日の運勢は「"+card.name+"」だったよ。";
-  mountResult("🌟 今日の運勢", "今日のきみに、タロウが1枚のカードを選んだよ。", inner, "fortune", shareText);
-}
-
-/* --- タロット3択：まず3枚選ばせる ------------------------------- */
-function resultTarotSelect(){
-  const three = pickManyByDay(SETTINGS.tarotDeck, "tarot", 3);
-  const labels = ["A","B","C"];
-  const inner =
-    '<div class="tarot-pick" id="tarotPick">'
-    + three.map((c,idx)=>
-        '<div class="tcard" data-idx="'+idx+'">'
-        + '<div class="tc-back">'+labels[idx]+'</div>'
-        + '<div class="tc-face">'+c.glyph+'<br>'+esc(c.name)+'</div>'
-        + '</div>').join("")
-    + '</div>'
-    + '<div class="tarot-hint">気になる1枚を選んでね</div>';
-
-  // いったん「選ぶ」状態の簡易画面（結果shellは使わず選択専用に）
-  document.getElementById("screen-result").innerHTML =
-    '<div class="result-head"><div class="rh-title">🃏 タロット3択</div></div>'
-    + '<div class="result-lead">'+esc("直感で、1枚を選んで")+'</div>'
-    + inner
-    + '<button class="back-btn" type="button" id="backBtn">← タロウの部屋へ戻る</button>';
+/* ① 彼の今の気持ち（3枚から選ぶ） */
+function resultHimFeel(){
+  const three=pickManyByDay(SETTINGS.himFeelCards, "himfeel", 3);
+  const labels=["A","B","C"];
+  document.getElementById("screen-result").innerHTML=
+    '<div class="result-head"><div class="rh-title">💗 彼の今の気持ち</div></div>'
+    +'<div class="result-lead">彼を思い浮かべて、1枚選んでね</div>'
+    +'<div class="tarot-pick" id="pick">'
+    + three.map((c,i)=>'<div class="tcard" data-i="'+i+'"><div class="tc-back">'+labels[i]+'</div><div class="tc-face">'+c.glyph+'<br>'+esc(c.name)+'</div></div>').join("")
+    +'</div><div class="tarot-hint">直感で、気になる1枚を</div>'
+    +'<button class="back-btn" type="button" id="backBtn">← 占いルームへ戻る</button>';
   document.getElementById("backBtn").addEventListener("click", ()=>{ renderTop(); showScreen("screen-top"); });
-  showScreen("screen-result");
-  tarouReact();
-  setTimeout(()=> typeSpeech("この3枚の中に、答えがあるよ"), reduceMotion?0:200);
-
-  document.querySelectorAll("#tarotPick .tcard").forEach(cardEl=>{
-    cardEl.addEventListener("click", function(){
-      const idx = +this.getAttribute("data-idx");
-      // 選んだカードは裏返し、他は暗くする
-      document.querySelectorAll("#tarotPick .tcard").forEach(el=>{
-        if (el===this) el.classList.add("flipped");
-        else el.classList.add("dimmed");
-      });
-      const picked = three[idx];
-      setTimeout(()=> showTarotReading(picked), reduceMotion?0:650);
+  showScreen("screen-result"); tarouReact();
+  setTimeout(()=> typeSpeech(SETTINGS.speech.playing.himfeel), reduceMotion?0:200);
+  document.querySelectorAll("#pick .tcard").forEach(el=>{
+    el.addEventListener("click", function(){
+      const c=three[+this.getAttribute("data-i")];
+      document.querySelectorAll("#pick .tcard").forEach(x=>{ if(x===this)x.classList.add("flipped"); else x.classList.add("dimmed"); });
+      setTimeout(()=> showHimReading(c), reduceMotion?0:650);
     });
   });
 }
-
-function showTarotReading(c){
-  const inner =
-    '<div class="orb-card">'
-    + '<div class="rc-icon">'+c.glyph+'</div>'
-    + '<div class="rc-title">'+esc(c.name)+'のカード</div>'
-    + '<div class="result-block"><div class="rb-label">今の状況</div><div class="rb-text">'+esc(c.now)+'</div></div>'
-    + '<div class="result-block"><div class="rb-label">近いうちに起こりそうなこと</div><div class="rb-text">'+esc(c.near)+'</div></div>'
-    + '<div class="result-block"><div class="rb-label">気をつけること</div><div class="rb-text">'+esc(c.careful)+'</div></div>'
-    + '<div class="tarou-word"><b>'+esc(SETTINGS.tarouName)+'より：</b><br>'+esc(c.advice)+'</div>'
-    + '</div>';
-  const shareText = "タロット占いで「"+c.name+"」のカードが出たよ。";
-  mountResult("🃏 タロット3択", "きみが選んだカードだよ。", inner, "tarot", shareText);
+function showHimReading(c){
+  const inner='<div class="orb-card">'
+    +'<div class="rc-icon">'+c.glyph+'</div><div class="rc-title">「'+esc(c.name)+'」のカード</div>'
+    +'<div class="result-block"><div class="rb-label">彼の今の気持ち</div><div class="rb-text">'+esc(c.now)+'</div></div>'
+    +'<div class="result-block"><div class="rb-label">これからの二人</div><div class="rb-text">'+esc(c.near)+'</div></div>'
+    +'<div class="result-block"><div class="rb-label">気をつけたいこと</div><div class="rb-text">'+esc(c.careful)+'</div></div>'
+    +'<div class="tarou-word"><b>'+esc(SETTINGS.tarouName)+'より：</b><br>'+esc(c.advice)+'</div></div>';
+  mountResult("💗 彼の今の気持ち", "きみが選んだカードだよ。", inner, "himfeel", "彼の気持ちを占ったら「"+c.name+"」のカードが出たよ。");
 }
 
-/* --- 心理テスト：本のページで質問 → 選ぶ ------------------------ */
-function resultPsych(){
-  const test = pickByDay(SETTINGS.psychTests, "psych");
-  const inner =
-    '<div class="book-page" id="bookPage">'
-    + '<div class="book-q">'+esc(test.q)+'</div>'
-    + test.choices.map((ch,idx)=>
-        '<button class="book-choice" type="button" data-idx="'+idx+'">'
-        + '<span class="bc-ico">'+ch.ico+'</span><span>'+esc(ch.label)+'</span>'
-        + '</button>').join("")
-    + '</div>';
-  // 選択専用画面
-  document.getElementById("screen-result").innerHTML =
-    '<div class="result-head"><div class="rh-title">📖 心理テスト</div></div>'
-    + '<div class="result-lead">'+esc("最初に気になったものを選んで")+'</div>'
-    + inner
-    + '<button class="back-btn" type="button" id="backBtn">← タロウの部屋へ戻る</button>';
-  document.getElementById("backBtn").addEventListener("click", ()=>{ renderTop(); showScreen("screen-top"); });
-  showScreen("screen-result");
-  tarouReact();
-  setTimeout(()=> typeSpeech(SETTINGS.speech.playing.psych), reduceMotion?0:200);
+/* ② 片思いは実る？（成就度） */
+function resultHope(){
+  const c=pickByDay(SETTINGS.hopeCards, "hope"); let i=0;
+  const inner='<div class="orb-card">'
+    +'<div class="rc-icon">'+c.glyph+'</div><div class="rc-title">'+esc(c.name)+'</div>'
+    +'<div class="stat-row"'+delayStyle(i++)+'><span class="st-label">成就の可能性</span>'+starHtml(c.s1)+'</div>'
+    +'<div class="stat-row"'+delayStyle(i++)+'><span class="st-label">彼の関心度</span>'+starHtml(c.s2)+'</div>'
+    +'<div class="stat-row"'+delayStyle(i++)+'><span class="st-label">距離の縮まりやすさ</span>'+starHtml(c.s3)+'</div>'
+    +'<div class="stat-row"'+delayStyle(i++)+'><span class="st-label">今日の一歩の吉度</span>'+starHtml(c.s4)+'</div>'
+    +'<div class="result-block"'+delayStyle(i++)+'><div class="rb-label">気をつけたいこと</div><div class="rb-text">'+esc(c.caution)+'</div></div>'
+    +'<div class="result-block"'+delayStyle(i++)+'><div class="rb-label">今日の恋の一歩</div><div class="rb-text">'+esc(c.step)+'</div></div>'
+    +'<div class="tarou-word"'+delayStyle(i++)+'><b>'+esc(SETTINGS.tarouName)+'より：</b><br>'+esc(c.word)+'</div></div>';
+  mountResult("🌸 片思いは実る？", "きみの片思いの行方を、タロウが視たよ。", inner, "hope", "片思い占いは「"+c.name+"」だったよ。");
+}
 
-  document.querySelectorAll("#bookPage .book-choice").forEach(btn=>{
-    btn.addEventListener("click", function(){
-      const ch = test.choices[+this.getAttribute("data-idx")];
-      showPsychAnswer(ch);
-    });
+/* ③ 二人の相性（心理テスト式） */
+function resultMatch(){
+  const t=pickByDay(SETTINGS.matchTests, "match");
+  document.getElementById("screen-result").innerHTML=
+    '<div class="result-head"><div class="rh-title">💞 二人の相性</div></div>'
+    +'<div class="result-lead">彼を思い浮かべて、直感で選んでね</div>'
+    +'<div class="book-page" id="page"><div class="book-q">'+esc(t.q)+'</div>'
+    + t.choices.map((ch,i)=>'<button class="book-choice" type="button" data-i="'+i+'"><span class="bc-ico">'+ch.ico+'</span><span>'+esc(ch.label)+'</span></button>').join("")
+    +'</div><button class="back-btn" type="button" id="backBtn">← 占いルームへ戻る</button>';
+  document.getElementById("backBtn").addEventListener("click", ()=>{ renderTop(); showScreen("screen-top"); });
+  showScreen("screen-result"); tarouReact();
+  setTimeout(()=> typeSpeech(SETTINGS.speech.playing.match), reduceMotion?0:200);
+  document.querySelectorAll("#page .book-choice").forEach(btn=>{
+    btn.addEventListener("click", function(){ showMatchAnswer(t.choices[+this.getAttribute("data-i")]); });
   });
 }
-
-function showPsychAnswer(ch){
-  const inner =
-    '<div class="book-page">'
-    + '<div class="book-answer">'
-    +   '<div class="ba-title">'+esc(ch.title)+'</div>'
-    +   '<div style="margin-top:6px;">'+esc(ch.body)+'</div>'
-    + '</div>'
-    + '<div class="tarou-word" style="margin-top:14px;"><b>'+esc(SETTINGS.tarouName)+'より：</b><br>'+esc("きみらしさが、ちゃんと出ていたよ。")+'</div>'
-    + '</div>';
-  const shareText = "心理テストの結果は「"+ch.title+"」だったよ。";
-  mountResult("📖 心理テスト", "", inner, "psych", shareText);
+function showMatchAnswer(ch){
+  const inner='<div class="book-page"><div class="book-answer">'
+    +'<div class="ba-title">'+esc(ch.title)+'</div><div style="margin-top:6px;">'+esc(ch.body)+'</div></div>'
+    +'<div class="tarou-word" style="margin-top:14px;"><b>'+esc(SETTINGS.tarouName)+'より：</b><br>二人の距離は、きみの一歩でもっと近づくよ。</div></div>';
+  mountResult("💞 二人の相性", "", inner, "match", "二人の相性を占ったら「"+ch.title+"」だったよ。");
 }
 
-/* --- ラッキーカラー：色が決まり、一部が染まる ------------------- */
-function resultColor(){
-  const c = pickByDay(SETTINGS.luckyColors, "color");
-  const textOn = readableText(c.hex);
-  const inner =
-    '<div class="color-hero" style="background:'+ colorHeroBg(c.hex) +';color:'+textOn+';">'
-    + '<div class="ch-swatch" style="background:'+c.hex+';"></div>'
-    + '<div class="ch-name">'+esc(c.name)+'</div>'
-    + '</div>'
-    + '<div class="orb-card">'
-    + '<div class="result-block"><div class="rb-label">色の意味</div><div class="rb-text">'+esc(c.meaning)+'</div></div>'
-    + '<div class="result-block"><div class="rb-label">おすすめの行動</div><div class="rb-text">'+esc(c.action)+'</div></div>'
-    + '<div class="result-block"><div class="rb-label">服・小物への取り入れ方</div><div class="rb-text">'+esc(c.wear)+'</div></div>'
-    + '<div class="result-block"><div class="rb-label">避けた方がよいこと</div><div class="rb-text">'+esc(c.avoid)+'</div></div>'
-    + '<div class="tarou-word"><b>'+esc(SETTINGS.tarouName)+'より：</b><br>'+esc(c.word)+'</div>'
-    + '</div>';
-  const shareText = "今日のラッキーカラーは「"+c.name+"」だったよ。";
-  mountResult("🎨 今日のラッキーカラー", "今日のきみを助けてくれる色だよ。", inner, "color", shareText);
+/* ④ 今日の恋愛運（恋のラッキーカラー） */
+function resultLoveColor(){
+  const c=pickByDay(SETTINGS.loveColors, "lovecol");
+  const textOn=readableText(c.hex);
+  const inner=
+    '<div class="color-hero" style="background:'+colorHeroBg(c.hex)+';color:'+textOn+';">'
+    +'<div class="ch-swatch" style="background:'+c.hex+';"></div><div class="ch-name">'+esc(c.name)+'</div></div>'
+    +'<div class="orb-card">'
+    +'<div class="result-block"><div class="rb-label">恋におけるこの色の意味</div><div class="rb-text">'+esc(c.meaning)+'</div></div>'
+    +'<div class="result-block"><div class="rb-label">今日の恋のおすすめ行動</div><div class="rb-text">'+esc(c.action)+'</div></div>'
+    +'<div class="result-block"><div class="rb-label">服・メイクへの取り入れ方</div><div class="rb-text">'+esc(c.wear)+'</div></div>'
+    +'<div class="result-block"><div class="rb-label">今日、避けたいこと</div><div class="rb-text">'+esc(c.avoid)+'</div></div>'
+    +'<div class="tarou-word"><b>'+esc(SETTINGS.tarouName)+'より：</b><br>'+esc(c.word)+'</div></div>';
+  mountResult("💗 今日の恋愛運", "今日のきみの恋を後押しする色だよ。", inner, "lovecol", "今日の恋愛運の色は「"+c.name+"」だったよ。");
 }
-function readableText(hex){ return luminance(hex) > 0.55 ? "#2a2333" : "#fff"; }
+function readableText(hex){ return luminance(hex)>0.6?"#3a2333":"#fff"; }
 function colorHeroBg(hex){ return "linear-gradient(160deg,"+hex+","+shade(hex,-18)+")"; }
-function luminance(hex){
-  const c=hex.replace("#",""); const r=parseInt(c.slice(0,2),16)/255, g=parseInt(c.slice(2,4),16)/255, b=parseInt(c.slice(4,6),16)/255;
-  return 0.2126*r+0.7152*g+0.0722*b;
-}
-function shade(hex,pct){
-  const c=hex.replace("#",""); let r=parseInt(c.slice(0,2),16),g=parseInt(c.slice(2,4),16),b=parseInt(c.slice(4,6),16);
-  const f=(1+pct/100); r=Math.max(0,Math.min(255,Math.round(r*f))); g=Math.max(0,Math.min(255,Math.round(g*f))); b=Math.max(0,Math.min(255,Math.round(b*f)));
-  return "#"+[r,g,b].map(x=>x.toString(16).padStart(2,"0")).join("");
-}
+function luminance(hex){ const c=hex.replace("#",""); const r=parseInt(c.slice(0,2),16)/255,g=parseInt(c.slice(2,4),16)/255,b=parseInt(c.slice(4,6),16)/255; return 0.2126*r+0.7152*g+0.0722*b; }
+function shade(hex,pct){ const c=hex.replace("#",""); let r=parseInt(c.slice(0,2),16),g=parseInt(c.slice(2,4),16),b=parseInt(c.slice(4,6),16); const f=(1+pct/100);
+  r=Math.max(0,Math.min(255,Math.round(r*f)));g=Math.max(0,Math.min(255,Math.round(g*f)));b=Math.max(0,Math.min(255,Math.round(b*f)));
+  return "#"+[r,g,b].map(x=>x.toString(16).padStart(2,"0")).join(""); }
 
 
 /* =====================================================================
    10. 共有（Web Share API。無ければ文章を表示）
    ===================================================================== */
 function shareResult(text){
-  const url = SETTINGS.shareUrl ? " " + SETTINGS.shareUrl : "";
-  const full = text + " ─ " + SETTINGS.tarouName + "の部屋で占ったよ。" + url;
-  if (navigator.share){
-    navigator.share({ title: SETTINGS.tarouName+"の部屋", text: full }).catch(()=>{});
-  } else {
-    const mask = document.getElementById("shareModal");
-    document.getElementById("shareText").value = full;
-    mask.classList.add("show");
-  }
+  const url=SETTINGS.shareUrl?" "+SETTINGS.shareUrl:"";
+  const full=text+" ─ "+SETTINGS.siteTitle+"で占ったよ。"+url;
+  if(navigator.share){ navigator.share({ title:SETTINGS.siteTitle, text:full }).catch(()=>{}); }
+  else { document.getElementById("shareText").value=full; document.getElementById("shareModal").classList.add("show"); }
 }
 
 
 /* =====================================================================
-   11. これまでのカード（過去7日）／おすすめ画面
-   ===================================================================== */
-function renderCollection(){
-  let html="";
-  for(let i=6;i>=0;i--){
-    const d=new Date(); d.setDate(d.getDate()-i);
-    const key=todayKey(d); const card=state.cards[key];
-    const md=(d.getMonth()+1)+"/"+d.getDate();
-    if (card){
-      html += '<div class="col-card"><div class="cc-date">'+md+'</div><div class="cc-glyph">'+card.glyph+'</div><div class="cc-name">'+esc(card.name)+'</div></div>';
-    } else {
-      html += '<div class="col-card empty"><div class="cc-date">'+md+'</div><div class="cc-glyph">🂠</div><div class="cc-name">まだ</div></div>';
-    }
-  }
-  document.getElementById("collectionGrid").innerHTML = html;
-  showScreen("screen-collection");
-  setTimeout(()=> typeSpeech("毎日1枚、集めていこうね"), reduceMotion?0:200);
-}
-
-function renderAffiliateScreen(){
-  document.getElementById("affiliateBody").innerHTML = affiliateHTML();
-  showScreen("screen-affiliate");
-  setTimeout(()=> typeSpeech("もっと深く占いたい時は、こちらもどうぞ"), reduceMotion?0:200);
-}
-
-
-/* =====================================================================
-   12. 初期化
+   11. 初期化
    ===================================================================== */
 function init(){
   touchVisit();
@@ -805,21 +536,8 @@ function init(){
   renderTop();
   renderLineCTAs(document.querySelector(".room-footer"));
 
-  // トップの小さな入口
-  document.getElementById("openCollection").addEventListener("click", renderCollection);
-  document.getElementById("openAffiliate").addEventListener("click", renderAffiliateScreen);
-
-  // 各サブ画面の戻る
-  document.getElementById("colBack").addEventListener("click", ()=> showScreen("screen-top"));
-  document.getElementById("affBack").addEventListener("click", ()=> showScreen("screen-top"));
-
-  // 共有モーダル
   document.getElementById("shareClose").addEventListener("click", ()=> document.getElementById("shareModal").classList.remove("show"));
-  document.getElementById("shareCopy").addEventListener("click", ()=>{
-    const ta=document.getElementById("shareText"); ta.select();
-    try{ document.execCommand("copy"); document.getElementById("shareCopy").textContent="コピーしました"; }catch(e){}
-  });
+  document.getElementById("shareCopy").addEventListener("click", ()=>{ const ta=document.getElementById("shareText"); ta.select(); try{ document.execCommand("copy"); document.getElementById("shareCopy").textContent="コピーしました"; }catch(e){} });
   document.getElementById("shareModal").addEventListener("click", (e)=>{ if(e.target.id==="shareModal") e.currentTarget.classList.remove("show"); });
 }
-
 document.addEventListener("DOMContentLoaded", init);
