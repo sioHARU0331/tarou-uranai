@@ -7,9 +7,9 @@
 <meta name="description" content="片思い中のあなたへ。占い師タロウと、彼の気持ち・二人の相性・今日の恋愛運を無料で占える占いルーム。毎日、あなたの恋をそっと視ていきます。">
 <link rel="stylesheet" href="assets/style.css">
 </head>
-<body data-time="night">
+<body data-time="day">
 
-<!-- ===== 背景（複数の層） ===== -->
+<!-- ===== 背景（白地＋斜めのパステル面） ===== -->
 <div class="scene" aria-hidden="true">
   <div class="scene-sky"></div>
   <div class="scene-aurora"></div>
@@ -22,14 +22,48 @@
 
 <main class="room">
 
-  <!-- タイトル -->
-  <div class="site-head">
-    <div class="site-title" id="siteTitle">タロウと占いルーム</div>
-    <div class="site-sub" id="siteSub">─ 本当のあなたを知るための空間 ─</div>
-    <div class="site-date" id="siteDate">--</div>
-  </div>
+  <!-- ===== 雑誌風ヘッダー ===== -->
+  <header class="mag-head">
+    <div class="mag-logo">
+      <div class="site-title" id="siteTitle">タロウと占いルーム</div>
+      <div class="site-sub" id="siteSub">─ 本当のあなたを知るための空間 ─</div>
+    </div>
 
-  <!-- タロウ（案内役） -->
+    <div class="mag-meta">
+      <div class="date-box">
+        <div class="date-en" id="siteDateEn">----/--/--</div>
+        <div class="site-date" id="siteDate">--</div>
+      </div>
+
+      <div class="stamps">
+        <!-- 円形スタンプ（占い） -->
+        <div class="stamp stamp--fortune">
+          <svg class="stamp-svg" viewBox="0 0 120 120" aria-hidden="true">
+            <defs><path id="circFortune" d="M60,60 m-48,0 a48,48 0 1,1 96,0 a48,48 0 1,1 -96,0"></path></defs>
+            <text class="stamp-ring"><textPath href="#circFortune" startOffset="0">HOROSCOPE ★ HOROSCOPE ★ HOROSCOPE ★ HOROSCOPE ★</textPath></text>
+          </svg>
+          <div class="stamp-core">
+            <span class="stamp-ja">占い</span>
+            <span class="stamp-en">毎日更新</span>
+          </div>
+        </div>
+
+        <!-- 円形スタンプ（タロウ） -->
+        <div class="stamp stamp--tarot">
+          <svg class="stamp-svg" viewBox="0 0 120 120" aria-hidden="true">
+            <defs><path id="circTarot" d="M60,60 m-48,0 a48,48 0 1,1 96,0 a48,48 0 1,1 -96,0"></path></defs>
+            <text class="stamp-ring"><textPath href="#circTarot" startOffset="0">TAROT ・ TAROT ・ TAROT ・ TAROT ・ TAROT ・ TAROT ・</textPath></text>
+          </svg>
+          <div class="stamp-core">
+            <span class="stamp-ja">タロウ</span>
+            <span class="stamp-en">Tarot Fortune<br>Telling</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ===== タロウ（案内役）：雑誌のメイン写真カード風 ===== -->
   <div class="tarou-stage" id="tarouStage">
     <div class="magic-circle"></div>
     <div class="tarou-glow"></div>
@@ -38,6 +72,7 @@
       <div class="tarou-fallback">🔮</div>
     </div>
     <div class="tarou-aura" id="tarouAura"></div>
+    <div class="tarou-tags">#占い師タロウ #恋の相談室</div>
   </div>
 
   <!-- タロウの吹き出し（状況で変化・文字送り） -->
@@ -46,13 +81,24 @@
   <!-- ===== 画面（JSで切り替え） ===== -->
   <div class="screens">
 
-    <!-- トップ画面（シンプル） -->
+    <!-- トップ画面 -->
     <section class="screen is-active" id="screen-top">
+
+      <div class="sec-head">
+        <span class="sec-en">Fortune</span>
+        <span class="sec-ja">無料占い</span>
+      </div>
+
       <!-- 恋の占いメニュー（4つ） -->
       <div class="tools" id="tools"></div>
 
+      <div class="sec-head">
+        <span class="sec-en">Everyday</span>
+        <span class="sec-ja">毎日届く</span>
+      </div>
+
       <!-- LINE（占いメニューの下・控えめ） -->
-      <div class="line-cta" style="margin-top:22px;"
+      <div class="line-cta"
            data-line-variant="secondary"
            data-line-label="LINEで毎日の恋占いを受け取る"></div>
     </section>

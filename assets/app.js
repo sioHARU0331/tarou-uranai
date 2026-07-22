@@ -178,12 +178,12 @@ const SETTINGS = {
 };
 
 /* 占いメニュー（表示順・見た目クラスは style.css の tool--* と対応）
-   art …道具の見た目。id …内部処理キー。 */
+   art …道具の見た目。id …内部処理キー。tag …カードに重なるピンクの帯。 */
 const MENU = [
-  { id:"himfeel", name:"彼の今の気持ち", sub:"彼の本音を視る",   toolClass:"tool--tarot",   art:"tarot"  },
-  { id:"hope",    name:"片思いは実る？", sub:"成就度を占う",     toolClass:"tool--fortune", art:"fortune"},
-  { id:"match",   name:"二人の相性",     sub:"今の相性を占う",   toolClass:"tool--psych",   art:"psych"  },
-  { id:"lovecol", name:"今日の恋愛運",   sub:"今日の恋を後押し", toolClass:"tool--color",   art:"color"  }
+  { id:"himfeel", name:"彼の今の気持ち", sub:"彼の本音を視る",   tag:"#タロット #彼の本音",   toolClass:"tool--tarot",   art:"tarot"  },
+  { id:"hope",    name:"片思いは実る？", sub:"成就度を占う",     tag:"#片思い #成就度",       toolClass:"tool--fortune", art:"fortune"},
+  { id:"match",   name:"二人の相性",     sub:"今の相性を占う",   tag:"#心理テスト #相性",     toolClass:"tool--psych",   art:"psych"  },
+  { id:"lovecol", name:"今日の恋愛運",   sub:"今日の恋を後押し", tag:"#今日の運勢 #ラッキー", toolClass:"tool--color",   art:"color"  }
 ];
 
 
@@ -273,7 +273,7 @@ function initScene(){
   img.addEventListener("error", ()=> document.getElementById("tarouStage").classList.add("img-error"));
 }
 function tarouReact(){ const f=document.getElementById("tarouFigure"); f.classList.remove("is-react"); void f.offsetWidth; f.classList.add("is-react"); }
-function tarouBright(on){ document.getElementById("tarouFigure").classList.toggle("is-bright", !!on); }
+function tarouBright(on){ document.getElementById("tarouStage").classList.toggle("is-bright", !!on); }
 
 
 /* =====================================================================
@@ -330,6 +330,10 @@ function renderTop(){
   document.getElementById("siteSub").textContent   = SETTINGS.siteSub;
   const now=new Date(); const wd=["日","月","火","水","木","金","土"][now.getDay()];
   document.getElementById("siteDate").textContent = (now.getMonth()+1)+"月"+now.getDate()+"日（"+wd+"）";
+  // 雑誌風の英字日付（例：2026/07/22 WED）
+  const wdEn=["SUN","MON","TUE","WED","THU","FRI","SAT"][now.getDay()];
+  document.getElementById("siteDateEn").textContent =
+    now.getFullYear()+"/"+String(now.getMonth()+1).padStart(2,"0")+"/"+String(now.getDate()).padStart(2,"0")+" "+wdEn;
 
   // 占いメニュー（4つの道具）
   const art = {
@@ -339,7 +343,7 @@ function renderTop(){
     color:  '<span class="art"><span class="gem"></span></span>'
   };
   document.getElementById("tools").innerHTML = MENU.map(m=>
-    '<button class="tool '+m.toolClass+(isSeen(m.id)?" is-seen":"")+'" type="button" data-id="'+m.id+'">'
+    '<button class="tool '+m.toolClass+(isSeen(m.id)?" is-seen":"")+'" type="button" data-id="'+m.id+'" data-tag="'+esc(m.tag)+'">'
     +'<span class="seen-mark">✓ 見た</span>'
     +'<span class="tool-name">'+esc(m.name)+'</span>'
     +'<span class="tool-sub">'+esc(m.sub)+'</span>'
