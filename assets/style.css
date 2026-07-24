@@ -228,6 +228,8 @@ body.is-warp .warp-flash { animation: warp .5s ease; }
   display: flex; align-items: center; justify-content: center;
   overflow: hidden;
 }
+/* ★キャラ画像を一時的に非表示（戻すときはこの1行を消す） */
+.tarou-stage { display: none !important; }
 /* 背後の淡い丸（旧・魔法陣） */
 .magic-circle {
   position: absolute; top: 50%; left: 50%;
