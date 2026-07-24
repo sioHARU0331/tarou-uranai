@@ -326,8 +326,11 @@ function affiliateHTML(){
    ===================================================================== */
 function renderTop(){
   // タイトル・日付
-  document.getElementById("siteTitle").textContent = SETTINGS.siteTitle;
-  document.getElementById("siteSub").textContent   = SETTINGS.siteSub;
+  // ロゴを画像にした場合、これらの要素は無いことがあるので null を許容する
+  const elTitle = document.getElementById("siteTitle");
+  const elSub   = document.getElementById("siteSub");
+  if (elTitle) elTitle.textContent = SETTINGS.siteTitle;
+  if (elSub)   elSub.textContent   = SETTINGS.siteSub;
   const now=new Date(); const wd=["日","月","火","水","木","金","土"][now.getDay()];
   document.getElementById("siteDate").textContent = (now.getMonth()+1)+"月"+now.getDate()+"日（"+wd+"）";
   // 雑誌風の英字日付（例：2026/07/22 WED）

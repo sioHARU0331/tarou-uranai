@@ -25,8 +25,10 @@
   <!-- ===== 雑誌風ヘッダー ===== -->
   <header class="mag-head">
     <div class="mag-logo">
-      <div class="site-title" id="siteTitle">タロウと占いルーム</div>
-      <div class="site-sub" id="siteSub">─ 本当のあなたを知るための空間 ─</div>
+      <div class="logo-anim" id="logoAnim">
+        <img class="logo-anim-img" src="logo_transparent.png"
+             alt="ハルノの未来自分研究所 ─ アカルイミライノツクリカタ">
+      </div>
     </div>
 
     <div class="mag-meta">
@@ -143,5 +145,60 @@
 </div>
 
 <script src="assets/app.js"></script>
+
+<!-- ロゴの色を 赤→緑→青→黄 へなめらかに巡回させる -->
+<script>
+(function () {
+  'use strict';
+  var logo = document.getElementById('logoAnim');
+  if (!logo) return;
+
+  // 動きを減らす設定の人には色を回さない（1色で静止）
+  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+  /* 元ロゴの青紫〜ピンク（色相およそ305度）を基準に色相を回す。
+     hue=回転量、sat=彩度、h/s/l=まわりに乗せる発光色。 */
+  var ANCHORS = [
+    { hue:  55, sat: 1.30, h: 355, s: 100, l: 63 }, // 赤
+    { hue: 185, sat: 1.15, h: 142, s:  72, l: 52 }, // 緑
+    { hue: 270, sat: 1.20, h: 212, s: 100, l: 60 }, // 青
+    { hue: 120, sat: 1.45, h:  48, s: 100, l: 58 }  // 黄
+  ];
+  var SEG_MS = 1000;               // 1色ぶんにかける時間（＝1秒ごと）
+  var N = ANCHORS.length;
+
+  var lerp = function (a, b, t) { return a + (b - a) * t; };
+  function ease(t) { return t * t * (3 - 2 * t); }
+
+  function apply(progress) {
+    var p = progress * N;
+    var i = Math.floor(p) % N;
+    var t = ease(p - Math.floor(p));
+    var a = ANCHORS[i], b = ANCHORS[(i + 1) % N];
+
+    logo.style.setProperty('--logo-hue', lerp(a.hue, b.hue, t).toFixed(2) + 'deg');
+    logo.style.setProperty('--logo-sat', lerp(a.sat, b.sat, t).toFixed(3));
+    logo.style.setProperty('--logo-glow',
+      'hsl(' + lerp(a.h, b.h, t).toFixed(1) + ','
+             + lerp(a.s, b.s, t).toFixed(1) + '%,'
+             + lerp(a.l, b.l, t).toFixed(1) + '%)');
+  }
+
+  var progress = 0, last = null;
+  function tick(now) {
+    if (last === null) last = now;
+    progress = (progress + (now - last) / (SEG_MS * N)) % 1;
+    last = now;
+    apply(progress);
+    requestAnimationFrame(tick);
+  }
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden) last = null;
+  });
+
+  apply(0);
+  requestAnimationFrame(tick);
+})();
+</script>
 </body>
 </html>
